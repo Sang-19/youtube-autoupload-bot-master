@@ -1,7 +1,9 @@
 import os
+import re
 import sys
 import time
 from selenium import webdriver
+from selenium.common.exceptions import SessionNotCreatedException
 from selenium.webdriver.common.by import By
 
 def find_chrome_binary():
@@ -54,6 +56,18 @@ options.add_experimental_option('excludeSwitches', ['enable-logging'])
 options.add_argument("--log-level=3")
 options.add_argument(f"user-data-dir={user_data_dir}")
 options.binary_location = binary_location
+options.add_argument("--no-sandbox")
+options.add_argument("--disable-dev-shm-usage")
+options.add_argument("--no-first-run")
+options.add_argument("--no-default-browser-check")
+
+
+def launch_chrome():
+    try:
+        return webdriver.Chrome(options=options)
+    except SessionNotCreatedException:
+        print("\033[1;31;40m Chrome could not start. Make sure Chrome is fully closed (no windows, no taskbar/background icons, and no 'chrome.exe' in Task Manager), then run the bot again.\033[0m")
+        sys.exit(1)
 
 
 def normalize_videos():
@@ -66,17 +80,29 @@ def normalize_videos():
         if os.path.isfile(os.path.join(folder, f))
         and os.path.splitext(f)[1].lower() in video_exts
     )
-    renamed = []
-    counter = 1
+
+    used = set()
     for f in files:
-        src = os.path.join(folder, f)
-        target = os.path.join(folder, "vid{}.mp4".format(counter))
-        if os.path.normcase(src) == os.path.normcase(target):
-            counter += 1
+        m = re.match(r"vid(\d+)\.mp4$", f, re.IGNORECASE)
+        if m:
+            used.add(int(m.group(1)))
+
+    def next_free():
+        n = 1
+        while n in used:
+            n += 1
+        return n
+
+    renamed = []
+    for f in files:
+        if re.match(r"vid\d+\.mp4$", f, re.IGNORECASE):
             continue
+        slot = next_free()
+        used.add(slot)
+        src = os.path.join(folder, f)
+        target = os.path.join(folder, "vid{}.mp4".format(slot))
         os.rename(src, target)
-        renamed.append("{} -> vid{}.mp4".format(f, counter))
-        counter += 1
+        renamed.append("{} -> vid{}.mp4".format(f, slot))
     return renamed
 
 
@@ -86,7 +112,7 @@ if renamed:
     for r in renamed:
         print("   " + r)
 
-print("\033[1;31;40m IMPORTANT: Put one or more videos in the *videos* folder in the bot directory. Please make sure to name the video files like this --> Ex: vid1.mp4 vid2.mp4 vid3.mp4 etc..")
+print("\033[1;31;40m IMPORTANT: Put one or more videos in the *videos* folder in the bot directory. The bot automatically names them vid1.mp4, vid2.mp4, vid3.mp4 etc..")
 time.sleep(6)
 answer = input("\033[1;32;40m Press 1 if you want to spam the same video or Press 2 if you want to upload multiple videos: ")
 
@@ -99,7 +125,7 @@ if int(answer) == 1:
     delay_minutes = float(input("\033[1;33;40m Delay between uploads in minutes (0 = no delay, e.g. 10 = wait 10 min after each upload): ") or "0")
 
     for i in range(int(start_part), int(start_part) + int(howmany)):
-        bot = webdriver.Chrome(options=options)
+        bot = launch_chrome()
 
         bot.get("https://studio.youtube.com")
         time.sleep(3)
@@ -142,12 +168,12 @@ elif int(answer) == 2:
     start_from_video = input("\033[1;33;40m Enter the number of the video to start from (default is 1): ") or "1"
     default_title = input("\033[1;33;40m Enter the default title for the videos (default is 'Life Changing Hindi Motivational speech Part'): ") or "Life Changing Hindi Motivational speech Part"
     delay_minutes = float(input("\033[1;33;40m Delay between uploads in minutes (0 = no delay, e.g. 10 = wait 10 min after each upload): ") or "0")
-    print("\033[1;31;40m IMPORTANT: Please make sure the name of the videos are like this: vid1.mp4, vid2.mp4, vid3.mp4 ...  etc")
+    print("\033[1;31;40m IMPORTANT: The bot uploads videos/vid1.mp4, vid2.mp4, vid3.mp4 ... etc in order.")
     dir_path = '.\\videos'
     count = 0
 
     for i in range(int(start_from_video), int(start_from_video) + int(howmany)):
-        bot = webdriver.Chrome(options=options)
+        bot = launch_chrome()
 
         bot.get("https://studio.youtube.com")
         time.sleep(3)

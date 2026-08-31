@@ -13,16 +13,16 @@ A Python + Selenium script that automatically uploads videos to YouTube Studio. 
 
 ### Step 1 — Prepare your videos
 
-Put one or more videos inside the **`videos`** folder:
+Drop one or more videos inside the **`videos`** folder — any video file works (`.mp4`, `.mov`, `.mkv`, `.webm`, etc.):
 
 ```
 videos/
-├── vid1.mp4
-├── vid2.mp4
+├── my speech.mp4
+├── awesome clip.mov
 └── ...
 ```
 
-Videos must be named `vid1.mp4`, `vid2.mp4`, ... if you want to upload multiple videos.
+No need to rename them. When the bot starts it **automatically renames** every video in the folder to `vid1.mp4`, `vid2.mp4`, `vid3.mp4`, ... in alphabetical order and tells you what it changed.
 
 ### Step 2 — Run the bot
 
@@ -75,5 +75,6 @@ It will then open Chrome, log into your YouTube account (you will be signed in a
 
 - **`python` is not recognized** → Reinstall Python and tick *"Add Python to PATH"*.
 - **Chrome not found** → The bot looks in the standard install locations (Chrome and Chrome Beta). If yours is elsewhere, type the paths manually when prompted.
+- **`DevToolsActivePort file doesn't exist`** → Chrome is already running with the same profile, so the bot can't start its own session. **Fully close Chrome** (no windows, no tray/background icons — check Task Manager for `chrome.exe`), then run again. Never run the bot while Chrome is open.
 - **Failed to upload** → Your logged-in session expired; open Chrome, log in to YouTube again, then rerun.
 - **Selenium version issues** → `start.bat` installs the latest selenium, which is compatible with modern Chrome.
