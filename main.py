@@ -1,13 +1,90 @@
-import time
 import os
+import sys
+import time
 from selenium import webdriver
 from selenium.webdriver.common.by import By
+
+def find_chrome_binary():
+    candidates = [
+        os.path.expandvars(r"%ProgramFiles%\Google\Chrome Beta\Application\chrome.exe"),
+        os.path.expandvars(r"%ProgramFiles%\Google\Chrome\Application\chrome.exe"),
+        os.path.expandvars(r"%ProgramFiles(x86)%\Google\Chrome Beta\Application\chrome.exe"),
+        os.path.expandvars(r"%ProgramFiles(x86)%\Google\Chrome\Application\chrome.exe"),
+        os.path.expanduser(r"~\AppData\Local\Google\Chrome Beta\Application\chrome.exe"),
+        os.path.expanduser(r"~\AppData\Local\Google\Chrome\Application\chrome.exe"),
+    ]
+    for path in candidates:
+        if os.path.isfile(path):
+            return path
+    return ""
+
+
+def find_user_data_dir():
+    candidates = [
+        os.path.expanduser(r"~\AppData\Local\Google\Chrome Beta\User Data"),
+        os.path.expanduser(r"~\AppData\Local\Google\Chrome\User Data"),
+    ]
+    for path in candidates:
+        if os.path.isdir(path):
+            return path
+    return ""
+
+
+detected_binary = find_chrome_binary()
+detected_profile = find_user_data_dir()
+
+print("\033[1;36;40m === YouTube Auto Upload Bot ===\033[0m")
+if detected_binary and detected_profile:
+    print("\033[1;32;40m Chrome found automatically. Press Enter to accept the detected paths, or type your own.\033[0m")
+
+user_data_dir = input(
+    "\033[1;33;40m Enter your Chrome user-data-dir" + (f" [detected: {detected_profile}]" if detected_profile else "") + ": "
+).strip() or detected_profile
+binary_location = input(
+    "\033[1;33;40m Enter the path to chrome.exe" + (f" [detected: {detected_binary}]" if detected_binary else "") + ": "
+).strip() or detected_binary
+
+if not user_data_dir or not binary_location:
+    print("\033[1;31;40m Could not detect Chrome automatically. Both paths are required. Exiting.")
+    sys.exit(1)
+
 
 options = webdriver.ChromeOptions()
 options.add_experimental_option('excludeSwitches', ['enable-logging'])
 options.add_argument("--log-level=3")
-options.add_argument("user-data-dir=C:\\Users\\Sangbed\\AppData\\Local\\Google\\Chrome Beta\\User Data\\")
-options.binary_location = "C:\\Program Files\\Google\\Chrome Beta\\Application\\chrome.exe"
+options.add_argument(f"user-data-dir={user_data_dir}")
+options.binary_location = binary_location
+
+
+def normalize_videos():
+    video_exts = {".mp4", ".mov", ".mkv", ".webm", ".avi", ".m4v"}
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "videos")
+    if not os.path.isdir(folder):
+        os.makedirs(folder)
+    files = sorted(
+        f for f in os.listdir(folder)
+        if os.path.isfile(os.path.join(folder, f))
+        and os.path.splitext(f)[1].lower() in video_exts
+    )
+    renamed = []
+    counter = 1
+    for f in files:
+        src = os.path.join(folder, f)
+        target = os.path.join(folder, "vid{}.mp4".format(counter))
+        if os.path.normcase(src) == os.path.normcase(target):
+            counter += 1
+            continue
+        os.rename(src, target)
+        renamed.append("{} -> vid{}.mp4".format(f, counter))
+        counter += 1
+    return renamed
+
+
+renamed = normalize_videos()
+if renamed:
+    print("\033[1;32;40m Normalized video names in the 'videos' folder:")
+    for r in renamed:
+        print("   " + r)
 
 print("\033[1;31;40m IMPORTANT: Put one or more videos in the *videos* folder in the bot directory. Please make sure to name the video files like this --> Ex: vid1.mp4 vid2.mp4 vid3.mp4 etc..")
 time.sleep(6)
@@ -19,6 +96,7 @@ if int(answer) == 1:
     base_title = input("\033[1;33;40m Enter the base title for the video (default is 'Life Changing Hindi Motivational speech Part'): ") or "Life Changing Hindi Motivational speech Part"
     start_part = input("\033[1;33;40m Enter the starting part number (default is 1): ") or "1"
     start_from_video = input("\033[1;33;40m Enter the number of the video to start from (default is 1): ") or "1"
+    delay_minutes = float(input("\033[1;33;40m Delay between uploads in minutes (0 = no delay, e.g. 10 = wait 10 min after each upload): ") or "0")
 
     for i in range(int(start_part), int(start_part) + int(howmany)):
         bot = webdriver.Chrome(options=options)
@@ -54,11 +132,16 @@ if int(answer) == 1:
         time.sleep(5)
         bot.quit()
 
+        if i < int(start_part) + int(howmany) - 1 and delay_minutes > 0:
+            print(f"\033[1;36;40m Waiting {delay_minutes} minutes before the next upload...")
+            time.sleep(delay_minutes * 60)
+
 elif int(answer) == 2:
     howmany = input("\033[1;33;40m How many videos you want to upload? ---> ")
     start_part = input("\033[1;33;40m Enter the starting part number (default is 1): ") or "1"
     start_from_video = input("\033[1;33;40m Enter the number of the video to start from (default is 1): ") or "1"
     default_title = input("\033[1;33;40m Enter the default title for the videos (default is 'Life Changing Hindi Motivational speech Part'): ") or "Life Changing Hindi Motivational speech Part"
+    delay_minutes = float(input("\033[1;33;40m Delay between uploads in minutes (0 = no delay, e.g. 10 = wait 10 min after each upload): ") or "0")
     print("\033[1;31;40m IMPORTANT: Please make sure the name of the videos are like this: vid1.mp4, vid2.mp4, vid3.mp4 ...  etc")
     dir_path = '.\\videos'
     count = 0
@@ -97,3 +180,7 @@ elif int(answer) == 2:
         done_button.click()
         time.sleep(5)
         bot.quit()
+
+        if i < int(start_from_video) + int(howmany) - 1 and delay_minutes > 0:
+            print(f"\033[1;36;40m Waiting {delay_minutes} minutes before the next upload...")
+            time.sleep(delay_minutes * 60)
