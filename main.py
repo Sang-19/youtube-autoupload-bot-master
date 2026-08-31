@@ -60,13 +60,22 @@ options.add_argument("--no-sandbox")
 options.add_argument("--disable-dev-shm-usage")
 options.add_argument("--no-first-run")
 options.add_argument("--no-default-browser-check")
+options.add_argument("--remote-debugging-port=9222")
+options.add_argument("--remote-debugging-address=127.0.0.1")
+
+
+def close_chrome():
+    print("\033[1;33;40m Closing Chrome so the bot can start its own session...\033[0m")
+    os.system("taskkill /F /IM chrome.exe >nul 2>&1")
+    time.sleep(1)
 
 
 def launch_chrome():
+    close_chrome()
     try:
         return webdriver.Chrome(options=options)
     except SessionNotCreatedException:
-        print("\033[1;31;40m Chrome could not start. Make sure Chrome is fully closed (no windows, no taskbar/background icons, and no 'chrome.exe' in Task Manager), then run the bot again.\033[0m")
+        print("\033[1;31;40m Chrome could not start. Close every Chrome window manually (no taskbar/background icons, no 'chrome.exe' in Task Manager), then run the bot again.\033[0m")
         sys.exit(1)
 
 

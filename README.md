@@ -64,7 +64,7 @@ It will then open Chrome, log into your YouTube account (you will be signed in a
 
 ## ⚠️ Important notes
 
-- **Sign in once first.** Open the Chrome you use and log into your YouTube account before running the bot, so the session is saved.
+- **Sign in once first.** Open the Chrome you use and log into your YouTube account before running the bot, so the session is saved. If you have multiple Chrome profiles, the bot uses the profile you give it, so make sure the *YouTube account you want is signed in inside that profile*.
 - **Chrome is detected automatically.** When the bot starts it looks for Chrome / Chrome Beta in the standard install locations and detects both paths for you. Just press **Enter** to accept them, or type your own if your setup is different.
 
   Nothing personal is hardcoded in the code, so it is safe to share.
@@ -75,6 +75,6 @@ It will then open Chrome, log into your YouTube account (you will be signed in a
 
 - **`python` is not recognized** → Reinstall Python and tick *"Add Python to PATH"*.
 - **Chrome not found** → The bot looks in the standard install locations (Chrome and Chrome Beta). If yours is elsewhere, type the paths manually when prompted.
-- **`DevToolsActivePort file doesn't exist`** → Chrome is already running with the same profile, so the bot can't start its own session. **Fully close Chrome** (no windows, no tray/background icons — check Task Manager for `chrome.exe`), then run again. Never run the bot while Chrome is open.
+- **`DevToolsActivePort file doesn't exist`** → The bot now **automatically closes Chrome** before starting its own session. If you still see this error, close Chrome manually (check Task Manager for `chrome.exe`), then run again.
 - **Failed to upload** → Your logged-in session expired; open Chrome, log in to YouTube again, then rerun.
 - **Selenium version issues** → `start.bat` installs the latest selenium, which is compatible with modern Chrome.
